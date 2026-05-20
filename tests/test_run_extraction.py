@@ -1,9 +1,12 @@
 import unittest
 from contextlib import redirect_stderr
 from io import StringIO
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from data_extraction.constants import EXTRACTION_LOAD_ORDER
-from data_extraction.run_extraction import parse_args
+from data_extraction.run_extraction import main, parse_args
 
 
 class RunExtractionCliTests(unittest.TestCase):
@@ -70,6 +73,86 @@ class RunExtractionCliTests(unittest.TestCase):
 
         self.assertEqual(args.tables, ())
         self.assertTrue(args.dry_run)
+
+    def test_daily_mode_accepts_jobs_config_sources_and_fail_fast(self):
+        args = parse_args(
+            [
+                "--mode",
+                "daily",
+                "--run-date",
+                "2026-05-20",
+                "--jobs-config",
+                "config/extraction_jobs.example.json",
+                "--sources",
+                "orion",
+                "--fail-fast",
+                "false",
+                "--dry-run",
+            ]
+        )
+
+        self.assertEqual(args.jobs_config, "config/extraction_jobs.example.json")
+        self.assertEqual(args.sources, ("orion",))
+        self.assertFalse(args.fail_fast)
+
+    def test_daily_jobs_config_dry_run_writes_summary(self):
+        with TemporaryDirectory() as temp_dir:
+            temp_path = Path(temp_dir)
+            sql_path = temp_path / "users.sql"
+            sql_path.write_text("select user_code from dual", encoding="utf-8")
+            summary_dir = temp_path / "summaries"
+            app_config_path = temp_path / "app_config.json"
+            jobs_config_path = temp_path / "jobs.json"
+            app_config_path.write_text(
+                json.dumps(
+                    {
+                        "db_path": str(temp_path / "target.db"),
+                        "run_summary_dir": str(summary_dir),
+                        "rejected_records_dir": str(temp_path / "rejected"),
+                    }
+                ),
+                encoding="utf-8",
+            )
+            jobs_config_path.write_text(
+                json.dumps(
+                    {
+                        "jobs": [
+                            {
+                                "job_name": "mock_users",
+                                "enabled": True,
+                                "source_name": "mock",
+                                "source_type": "mock",
+                                "source_group": "manual_files",
+                                "target_table": "users",
+                                "sql_template_path": str(sql_path),
+                                "mock_records": [{"user_code": "USR001"}],
+                            }
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            exit_code = main(
+                [
+                    "--mode",
+                    "daily",
+                    "--run-date",
+                    "2026-05-20",
+                    "--config",
+                    str(app_config_path),
+                    "--jobs-config",
+                    str(jobs_config_path),
+                    "--dry-run",
+                ]
+            )
+
+            summaries = list(summary_dir.glob("*.json"))
+            self.assertEqual(exit_code, 0)
+            self.assertEqual(len(summaries), 1)
+            payload = json.loads(summaries[0].read_text(encoding="utf-8"))
+            self.assertEqual(payload["jobs_succeeded"], 1)
+            self.assertTrue(payload["dry_run"])
 
 
 if __name__ == "__main__":

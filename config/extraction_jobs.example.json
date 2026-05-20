@@ -1,0 +1,118 @@
+{
+  "jobs": [
+    {
+      "job_name": "orion_customer_data",
+      "enabled": false,
+      "source_name": "orion_placeholder",
+      "source_type": "oracle",
+      "source_group": "orion",
+      "target_table": "customer_data",
+      "sql_template_path": "data_extraction/sql/orion/customer_data.sql",
+      "parameters": {},
+      "date_parameter_mapping": {},
+      "depends_on": [],
+      "chunking": null,
+      "allow_backfill": true,
+      "allow_daily": true
+    },
+    {
+      "job_name": "orion_account_data",
+      "enabled": false,
+      "source_name": "orion_placeholder",
+      "source_type": "oracle",
+      "source_group": "orion",
+      "target_table": "account_data",
+      "sql_template_path": "data_extraction/sql/orion/account_data.sql",
+      "parameters": {},
+      "date_parameter_mapping": {},
+      "depends_on": ["orion_customer_data"],
+      "chunking": null,
+      "allow_backfill": true,
+      "allow_daily": true
+    },
+    {
+      "job_name": "orion_transaction_data",
+      "enabled": false,
+      "source_name": "orion_placeholder",
+      "source_type": "oracle",
+      "source_group": "orion",
+      "target_table": "transaction_data",
+      "sql_template_path": "data_extraction/sql/orion/transaction_data.sql",
+      "parameters": {},
+      "date_parameter_mapping": {
+        "from_datetime": "from_datetime",
+        "to_datetime": "to_datetime"
+      },
+      "depends_on": ["orion_account_data"],
+      "chunking": {
+        "strategy": "monthly"
+      },
+      "allow_backfill": true,
+      "allow_daily": true
+    },
+    {
+      "job_name": "flexcube_dormant_account",
+      "enabled": false,
+      "source_name": "flexcube_placeholder",
+      "source_type": "oracle",
+      "source_group": "flexcube",
+      "target_table": "dormant_account",
+      "sql_template_path": "data_extraction/sql/flexcube/dormant_account.sql",
+      "parameters": {},
+      "date_parameter_mapping": {
+        "run_date": "run_date"
+      },
+      "depends_on": ["orion_account_data"],
+      "chunking": null,
+      "allow_backfill": true,
+      "allow_daily": true
+    },
+    {
+      "job_name": "flexcube_credit_cards",
+      "enabled": false,
+      "source_name": "flexcube_placeholder",
+      "source_type": "oracle",
+      "source_group": "flexcube",
+      "target_table": "credit_cards",
+      "sql_template_path": "data_extraction/sql/flexcube/credit_cards.sql",
+      "parameters": {},
+      "date_parameter_mapping": {},
+      "depends_on": [],
+      "chunking": null,
+      "allow_backfill": true,
+      "allow_daily": true
+    },
+    {
+      "job_name": "manual_users",
+      "enabled": false,
+      "source_name": "manual_users",
+      "source_type": "manual_file",
+      "source_group": "manual_files",
+      "target_table": "users",
+      "manual_source_name": "manual_users",
+      "parameters": {
+        "manual_sources_config_path": "config/manual_sources.example.json"
+      },
+      "date_parameter_mapping": {},
+      "depends_on": [],
+      "chunking": null,
+      "allow_backfill": false,
+      "allow_daily": true
+    },
+    {
+      "job_name": "future_hris_users",
+      "enabled": false,
+      "source_name": "hris_placeholder",
+      "source_type": "hris_future",
+      "source_group": "hris",
+      "target_table": "users",
+      "parameters": {},
+      "date_parameter_mapping": {},
+      "depends_on": [],
+      "chunking": null,
+      "allow_backfill": false,
+      "allow_daily": true
+    }
+  ]
+}
+

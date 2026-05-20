@@ -8,8 +8,10 @@ import os
 from typing import Sequence
 
 from data_extraction.config.logging_config import setup_logging
+from data_extraction.config.extraction_jobs import load_extraction_jobs_config
 from data_extraction.config.settings import load_config
 from data_extraction.constants import EXTRACTION_LOAD_ORDER
+from data_extraction.extraction import RunContext, run_orchestrated_jobs
 from data_extraction.loaders import load_table
 from data_extraction.loaders.manual_file_ingestion import run_manual_file_ingestion
 
@@ -31,6 +33,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="Comma-separated target tables to extract. Defaults to dependency load order.",
     )
     parser.add_argument("--dry-run", action="store_true", help="Plan without loading data.")
+    parser.add_argument("--jobs-config", help="Optional extraction jobs JSON config path.")
+    parser.add_argument(
+        "--sources",
+        help="Comma-separated source groups or source names to run.",
+    )
+    parser.add_argument(
+        "--fail-fast",
+        choices=("true", "false"),
+        default="true",
+        help="Stop on first failed job. Defaults to true.",
+    )
     return parser
 
 
@@ -39,6 +52,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     args = parser.parse_args(argv)
     _validate_args(parser, args)
     args.tables = () if args.mode == "manual-files" else _parse_tables(parser, args.tables)
+    args.sources = _parse_sources(args.sources)
+    args.fail_fast = args.fail_fast == "true"
     return args
 
 
@@ -73,6 +88,24 @@ def main(argv: Sequence[str] | None = None) -> int:
                 result.dry_run,
             )
         return 0
+
+    if args.jobs_config:
+        jobs_config = load_extraction_jobs_config(args.jobs_config)
+        context = _build_run_context(args, config)
+        summary = run_orchestrated_jobs(jobs_config.jobs, context)
+        logger.info(
+            "Run summary written to %s: planned=%s succeeded=%s failed=%s "
+            "attempted=%s inserted=%s updated=%s rejected=%s",
+            context.summary_path,
+            summary.jobs_planned,
+            summary.jobs_succeeded,
+            summary.jobs_failed,
+            summary.rows_attempted,
+            summary.rows_inserted,
+            summary.rows_updated,
+            summary.rows_rejected,
+        )
+        return 1 if summary.jobs_failed else 0
 
     if args.dry_run:
         logger.info("Dry-run mode enabled. Running loader validation with sample records.")
@@ -117,6 +150,8 @@ def _validate_args(parser: argparse.ArgumentParser, args: argparse.Namespace) ->
     if args.mode == "manual-files":
         if not args.config:
             parser.error("--mode manual-files requires --config.")
+        if args.jobs_config:
+            parser.error("--jobs-config is not valid with --mode manual-files.")
         if args.run_date or args.from_date or args.to_date:
             parser.error("Date arguments are not valid with --mode manual-files.")
         if args.tables:
@@ -138,6 +173,12 @@ def _parse_tables(
     return tables
 
 
+def _parse_sources(raw_sources: str | None) -> tuple[str, ...]:
+    if not raw_sources:
+        return ()
+    return tuple(source.strip() for source in raw_sources.split(",") if source.strip())
+
+
 def _parse_iso_date(
     parser: argparse.ArgumentParser,
     value: str,
@@ -147,6 +188,25 @@ def _parse_iso_date(
         return date.fromisoformat(value)
     except ValueError:
         parser.error(f"{argument_name} must use YYYY-MM-DD format.")
+
+
+def _build_run_context(args: argparse.Namespace, config) -> RunContext:
+    return RunContext(
+        mode=args.mode,
+        dry_run=args.dry_run,
+        run_date=date.fromisoformat(args.run_date) if args.run_date else None,
+        from_date=date.fromisoformat(args.from_date) if args.from_date else None,
+        to_date=date.fromisoformat(args.to_date) if args.to_date else None,
+        selected_tables=args.tables,
+        selected_sources=args.sources,
+        config_paths=tuple(
+            path for path in (args.config, args.jobs_config) if path
+        ),
+        rejected_records_dir=config.rejected_records_dir,
+        run_summary_dir=config.run_summary_dir,
+        target_db_path=config.db_path,
+        fail_fast=args.fail_fast,
+    )
 
 
 def _sample_records_for_dry_run(table_name: str) -> list[dict[str, object]]:

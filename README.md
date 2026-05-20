@@ -65,3 +65,25 @@ docs/manual_file_ingestion.md
 ```
 
 Example config is provided under `config/`, and header-only templates are documented under `docs/` and committed as `.csv.template` files under `templates/manual_files/`. Real source files and client data must never be committed.
+
+## Orchestrated extraction runs
+
+Extraction orchestration is documented in:
+
+```text
+docs/extraction_orchestration.md
+```
+
+Dry-run examples:
+
+```powershell
+python -m data_extraction.run_extraction --mode daily --run-date YYYY-MM-DD --jobs-config config/extraction_jobs.example.json --dry-run
+```
+
+```powershell
+python -m data_extraction.run_extraction --mode backfill --from-date YYYY-MM-DD --to-date YYYY-MM-DD --jobs-config config/extraction_jobs.example.json --tables customer_data,account_data --dry-run
+```
+
+```powershell
+python -m data_extraction.run_extraction --mode daily --run-date YYYY-MM-DD --jobs-config config/extraction_jobs.example.json --sources orion --dry-run
+```

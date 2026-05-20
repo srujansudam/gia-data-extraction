@@ -23,6 +23,7 @@ class ExtractionConfig:
     log_level: str = "INFO"
     log_file: str | None = None
     rejected_records_dir: str = "rejected_records"
+    run_summary_dir: str = "logs/run_summaries"
     rejected_records_format: str = "jsonl"
     validation_unexpected_columns: str = "ignore"
     credential_provider: str = "environment"

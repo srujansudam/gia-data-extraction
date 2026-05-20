@@ -27,6 +27,7 @@ def run_manual_file_ingestion(
     *,
     dry_run: bool = False,
     db_session=None,
+    selected_source_names: tuple[str, ...] = (),
 ) -> list[LoadResult]:
     manual_config = load_manual_sources_config(config_path)
     owns_session = db_session is None and not dry_run
@@ -44,6 +45,8 @@ def run_manual_file_ingestion(
 
     try:
         for source in manual_config.sources:
+            if selected_source_names and source.source_name not in selected_source_names:
+                continue
             if not source.load_enabled:
                 LOGGER.info("Skipping disabled manual source: %s", source.source_name)
                 continue
