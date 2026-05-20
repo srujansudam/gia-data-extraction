@@ -21,3 +21,37 @@ data_extraction/models/target_schema.py
 ## Key rule
 
 dormant_account is historical. Do not upsert by account_number.
+
+## Development setup
+
+Local development expects Python, pytest, and development dependencies to be installed on the development machine.
+
+Windows setup:
+
+```powershell
+py -m venv .venv
+.venv\Scripts\activate
+py -m pip install -r requirements.txt
+py -m pip install -r requirements-dev.txt
+py -m pytest
+```
+
+If Python is available as `python` instead of `py`, use the same commands with `python`.
+
+## Client VM deployment
+
+The client VM should not require Python, pytest, or development libraries.
+
+Production deployment should eventually be a packaged executable or packaged folder, for example:
+
+```powershell
+gia-data-extraction.exe --mode daily --run-date YYYY-MM-DD
+```
+
+or:
+
+```powershell
+dist\gia-data-extraction\gia-data-extraction.exe --mode daily --run-date YYYY-MM-DD
+```
+
+The packaged build should bundle the Python runtime, runtime libraries, SQL files, config templates, and documentation/runbook. SQLCipher and Oracle driver packaging will need Windows validation before production release.

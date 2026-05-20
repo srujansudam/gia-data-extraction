@@ -1,0 +1,7 @@
+# Runtime dependencies only.
+#
+# Keep runtime dependencies bundle-friendly because the client VM should run a
+# packaged executable/folder and should not require Python to be installed.
+
+SQLAlchemy
+

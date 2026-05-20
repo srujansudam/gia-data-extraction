@@ -43,6 +43,13 @@ Lotus Notes must be modular because it may later change to Java CORBA or a new d
 - Use placeholder/environment-variable credential provider abstractions for now.
 - No real client data should be committed.
 - No Excel exports, CSVs, SQLite DBs, logs, rejected records, or secrets should be committed.
+- The client VM should not require Python installation.
+- The client VM should not require pytest or development libraries.
+- Final deployment should be a packaged executable or packaged distributable folder.
+- Runtime dependencies should be bundle-friendly.
+- Keep SQLCipher/pysqlcipher modular because Windows DLL packaging may need validation.
+- Prefer Oracle connectivity that is easier to package, ideally python-oracledb thin mode later.
+- Avoid requiring Oracle Instant Client unless absolutely necessary.
 
 ## Target database
 
@@ -67,6 +74,16 @@ python -m data_extraction.run_extraction --mode daily --run-date YYYY-MM-DD
 python -m data_extraction.run_extraction --mode daily --run-date YYYY-MM-DD --tables customer_data,account_data
 
 python -m data_extraction.run_extraction --mode daily --run-date YYYY-MM-DD --dry-run
+
+Production deployment should eventually support packaged execution without a Python install, for example:
+
+gia-data-extraction.exe --mode daily --run-date YYYY-MM-DD
+
+or:
+
+dist/gia-data-extraction/gia-data-extraction.exe --mode daily --run-date YYYY-MM-DD
+
+The packaged build should eventually bundle the Python runtime, runtime libraries, required database/driver dependencies where feasible, SQL files, config templates, and documentation/runbook.
 
 ## Dormant account rule
 

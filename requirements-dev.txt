@@ -1,0 +1,5 @@
+# Local development and testing dependencies only.
+# Do not require these on the client VM.
+
+pytest
+
