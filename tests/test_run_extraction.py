@@ -196,6 +196,167 @@ class RunExtractionCliTests(unittest.TestCase):
             self.assertEqual(exit_code, 0)
             self.assertIn("startup", output_path.read_text(encoding="utf-8"))
 
+    def test_admin_apply_retention_dry_run(self):
+        with TemporaryDirectory() as temp_dir:
+            temp_path = Path(temp_dir)
+            db_path = temp_path / "target.db"
+            app_config_path = temp_path / "app_config.json"
+            retention_config_path = temp_path / "retention.json"
+            app_config_path.write_text(
+                json.dumps({"db_path": str(db_path), "db_encryption_enabled": False}),
+                encoding="utf-8",
+            )
+            retention_config_path.write_text(
+                json.dumps(
+                    {
+                        "enabled": True,
+                        "retention_days": 730,
+                        "table_rules": [
+                            {
+                                "table_name": "transaction_data",
+                                "date_column": "transaction_date_time",
+                                "enabled": True,
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            connection = sqlite3.connect(db_path)
+            try:
+                connection.execute(
+                    "CREATE TABLE transaction_data (id INTEGER PRIMARY KEY, transaction_date_time TEXT)"
+                )
+                connection.execute(
+                    "CREATE TABLE logs (id INTEGER PRIMARY KEY, date_time TEXT, level TEXT, message TEXT, username TEXT)"
+                )
+                connection.execute(
+                    "INSERT INTO transaction_data (transaction_date_time) VALUES (?)",
+                    ("2024-05-19 10:00:00",),
+                )
+                connection.commit()
+            finally:
+                connection.close()
+
+            exit_code = main(
+                [
+                    "admin",
+                    "apply-retention",
+                    "--config",
+                    str(app_config_path),
+                    "--retention-config",
+                    str(retention_config_path),
+                    "--as-of-date",
+                    "2026-05-20",
+                    "--dry-run",
+                ]
+            )
+
+            connection = sqlite3.connect(db_path)
+            try:
+                remaining = connection.execute(
+                    "SELECT COUNT(*) FROM transaction_data"
+                ).fetchone()[0]
+            finally:
+                connection.close()
+
+            self.assertEqual(exit_code, 0)
+            self.assertEqual(remaining, 1)
+
+    def test_daily_jobs_config_dry_run_writes_retention_summary_when_enabled(self):
+        with TemporaryDirectory() as temp_dir:
+            temp_path = Path(temp_dir)
+            db_path = temp_path / "target.db"
+            sql_path = temp_path / "users.sql"
+            sql_path.write_text("select user_code from dual", encoding="utf-8")
+            summary_dir = temp_path / "summaries"
+            app_config_path = temp_path / "app_config.json"
+            jobs_config_path = temp_path / "jobs.json"
+            retention_config_path = temp_path / "retention.json"
+            app_config_path.write_text(
+                json.dumps(
+                    {
+                        "db_path": str(db_path),
+                        "run_summary_dir": str(summary_dir),
+                        "rejected_records_dir": str(temp_path / "rejected"),
+                    }
+                ),
+                encoding="utf-8",
+            )
+            jobs_config_path.write_text(
+                json.dumps(
+                    {
+                        "jobs": [
+                            {
+                                "job_name": "mock_users",
+                                "enabled": True,
+                                "source_name": "mock",
+                                "source_type": "mock",
+                                "source_group": "manual_files",
+                                "target_table": "users",
+                                "sql_template_path": str(sql_path),
+                                "mock_records": [{"user_code": "USR001"}],
+                            }
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            retention_config_path.write_text(
+                json.dumps(
+                    {
+                        "enabled": True,
+                        "retention_days": 730,
+                        "run_after_successful_extraction": True,
+                        "table_rules": [
+                            {
+                                "table_name": "transaction_data",
+                                "date_column": "transaction_date_time",
+                                "enabled": True,
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            connection = sqlite3.connect(db_path)
+            try:
+                connection.execute(
+                    "CREATE TABLE transaction_data (id INTEGER PRIMARY KEY, transaction_date_time TEXT)"
+                )
+                connection.execute(
+                    "CREATE TABLE logs (id INTEGER PRIMARY KEY, date_time TEXT, level TEXT, message TEXT, username TEXT)"
+                )
+                connection.execute(
+                    "INSERT INTO transaction_data (transaction_date_time) VALUES (?)",
+                    ("2024-05-19 10:00:00",),
+                )
+                connection.commit()
+            finally:
+                connection.close()
+
+            exit_code = main(
+                [
+                    "--mode",
+                    "daily",
+                    "--run-date",
+                    "2026-05-20",
+                    "--config",
+                    str(app_config_path),
+                    "--jobs-config",
+                    str(jobs_config_path),
+                    "--retention-config",
+                    str(retention_config_path),
+                    "--dry-run",
+                ]
+            )
+
+            summaries = list(summary_dir.glob("*.json"))
+            self.assertEqual(exit_code, 0)
+            self.assertEqual(len(summaries), 1)
+            payload = json.loads(summaries[0].read_text(encoding="utf-8"))
+            self.assertEqual(payload["retention_result"]["rows_would_delete"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

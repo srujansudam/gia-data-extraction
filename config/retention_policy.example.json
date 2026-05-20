@@ -1,0 +1,66 @@
+{
+  "enabled": false,
+  "retention_days": 730,
+  "run_after_successful_extraction": false,
+  "vacuum_after_purge": false,
+  "table_rules": [
+    {
+      "table_name": "transaction_data",
+      "date_column": "transaction_date_time",
+      "enabled": true
+    },
+    {
+      "table_name": "dormant_account",
+      "date_column": "date",
+      "enabled": true
+    },
+    {
+      "table_name": "credit_cards",
+      "date_column": "date",
+      "enabled": true
+    },
+    {
+      "table_name": "exchange_rate",
+      "date_column": "transaction_date",
+      "enabled": true
+    },
+    {
+      "table_name": "enquiry",
+      "date_column": "start_time",
+      "enabled": true
+    },
+    {
+      "table_name": "eom_book_balance",
+      "date_column": "eom_date",
+      "enabled": true
+    },
+    {
+      "table_name": "logs",
+      "date_column": "date_time",
+      "enabled": true
+    },
+    {
+      "table_name": "trigger_change_log",
+      "date_column": "timestamp",
+      "enabled": false,
+      "app_side": true
+    }
+  ],
+  "file_rules": [
+    {
+      "path": "logs/run_summaries",
+      "glob": "*.json",
+      "enabled": false
+    },
+    {
+      "path": "rejected_records",
+      "glob": "*",
+      "enabled": false
+    },
+    {
+      "path": "logs",
+      "glob": "*export*.csv",
+      "enabled": false
+    }
+  ]
+}

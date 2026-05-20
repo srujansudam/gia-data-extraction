@@ -87,6 +87,18 @@ Admin log export:
 gia-data-extraction.exe admin export-logs --config config/settings.json --from-date YYYY-MM-DD --to-date YYYY-MM-DD --output logs/logs_export.csv
 ```
 
+Retention dry-run:
+
+```powershell
+gia-data-extraction.exe admin apply-retention --config config/settings.json --retention-config config/retention_policy.example.json --as-of-date YYYY-MM-DD --dry-run
+```
+
+Retention apply:
+
+```powershell
+gia-data-extraction.exe admin apply-retention --config config/settings.json --retention-config config/retention_policy.example.json --as-of-date YYYY-MM-DD
+```
+
 ## Configuration Templates
 
 Client VM templates are under:
@@ -102,6 +114,54 @@ deployment/scripts/
 ```
 
 All templates use placeholders only. Do not commit real credentials, hostnames, TNS aliases, service names, Oracle Client paths, or client data.
+
+## Retention
+
+The architecture retains local Internal Audit DB data for up to 2 years. The default retention window is `730` days and the cutoff is calculated as:
+
+```text
+cutoff_date = as_of_date - retention_days
+```
+
+Retention is controlled by:
+
+```text
+config/retention_policy.example.json
+```
+
+The example policy is disabled by default. Enable it only after a dry-run has been reviewed.
+
+Initial table-level retention is limited to tables with reliable date columns:
+
+- `transaction_data.transaction_date_time`
+- `dormant_account.date`
+- `credit_cards.date`
+- `exchange_rate.transaction_date`
+- `enquiry.start_time`
+- `eom_book_balance.eom_date`
+- `logs.date_time`
+
+`trigger_change_log.timestamp` is present as an optional disabled rule because it is app-side.
+
+Master/reference/current-state tables are not purged by default:
+
+- `customer_data`
+- `account_data`
+- `users`
+- `loans`
+- `office_accounts`
+- `allowed_third_party`
+- `third_party_access`
+- `related_parties`
+- `legal_rulings`
+
+Retention can also remove old operational files from configured folders such as `logs/run_summaries`, `rejected_records`, and exported log folders. It must never be pointed at config files, SQL templates, docs, executables, or database files.
+
+Retention can run after successful orchestrated extraction if `enabled=true` and `run_after_successful_extraction=true`. If extraction fails, automatic retention is skipped and the run summary records the skip. Admin retention can also be run manually with the commands above.
+
+Use `--dry-run` first. Dry-run counts rows/files that would be removed and writes summary/log output without deleting data.
+
+`vacuum_after_purge` is disabled by default. VACUUM can reclaim space after deletes, but it can be expensive on large SQLite/SQLCipher databases and should be scheduled deliberately.
 
 ## Packaging Notes
 

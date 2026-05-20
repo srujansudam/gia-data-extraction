@@ -11,6 +11,8 @@ from glob import glob
 
 
 block_cipher = None
+PACKAGE_NAME = "GiaDataExtraction"
+EXE_NAME = "gia-data-extraction"
 
 datas = [(path, "config") for path in glob("config/*.example.json")]
 datas += [
@@ -56,7 +58,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name="gia-data-extraction",
+    name=EXE_NAME,
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -77,5 +79,5 @@ coll = COLLECT(
     strip=False,
     upx=True,
     upx_exclude=[],
-    name="GiaDataExtraction",
+    name=PACKAGE_NAME,
 )

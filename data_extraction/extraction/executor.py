@@ -24,6 +24,8 @@ from data_extraction.config.settings import ExtractionConfig
 from data_extraction.loaders import load_table
 from data_extraction.loaders.manual_file_ingestion import run_manual_file_ingestion
 from data_extraction.models import target_schema
+from data_extraction.retention import RetentionPolicyConfig, apply_retention_policy
+from data_extraction.credentials import CredentialProvider
 
 
 ConnectorFactory = Callable[[ExtractionJobConfig], Any]
@@ -36,6 +38,9 @@ def execute_plan(
     db_session=None,
     connector_factory: ConnectorFactory | None = None,
     load_table_fn=load_table,
+    retention_policy: RetentionPolicyConfig | None = None,
+    app_config: ExtractionConfig | None = None,
+    credential_provider: CredentialProvider | None = None,
 ) -> RunSummary:
     owns_session = db_session is None and not context.dry_run
     session = db_session
@@ -75,11 +80,33 @@ def execute_plan(
         if engine is not None:
             engine.dispose()
 
+    retention_result = None
+    if retention_policy and retention_policy.enabled and retention_policy.run_after_successful_extraction:
+        if any(summary.status == "failed" for summary in job_summaries):
+            retention_result = {
+                "enabled": True,
+                "skipped_reason": "extraction failed",
+            }
+        elif (context.run_date or context.to_date) and app_config and credential_provider:
+            retention_result = apply_retention_policy(
+                retention_policy,
+                app_config,
+                credential_provider,
+                as_of_date=context.run_date or context.to_date,
+                dry_run=context.dry_run,
+            ).to_dict()
+        else:
+            retention_result = {
+                "enabled": True,
+                "skipped_reason": "missing as-of date or retention dependencies",
+            }
+
     summary = build_run_summary(
         context,
         job_summaries,
         plan.skipped_jobs,
         jobs_planned=len(plan.jobs),
+        retention_result=retention_result,
     )
     write_run_summary(summary, context.summary_path)
     return summary
@@ -203,6 +230,9 @@ def run_orchestrated_jobs(
     db_session=None,
     connector_factory: ConnectorFactory | None = None,
     load_table_fn=load_table,
+    retention_policy: RetentionPolicyConfig | None = None,
+    app_config: ExtractionConfig | None = None,
+    credential_provider: CredentialProvider | None = None,
 ) -> RunSummary:
     plan = build_execution_plan(
         jobs,
@@ -216,6 +246,9 @@ def run_orchestrated_jobs(
         db_session=db_session,
         connector_factory=connector_factory,
         load_table_fn=load_table_fn,
+        retention_policy=retention_policy,
+        app_config=app_config,
+        credential_provider=credential_provider,
     )
 
 

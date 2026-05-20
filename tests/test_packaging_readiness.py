@@ -1,6 +1,7 @@
 import subprocess
 import sys
 import importlib.util
+import re
 from pathlib import Path
 import unittest
 
@@ -33,12 +34,34 @@ class PackagingReadinessTests(unittest.TestCase):
             '"data_extraction/sql", "data_extraction/sql"',
             '"docs", "docs"',
             '"deployment/scripts", "deployment/scripts"',
-            'name="GiaDataExtraction"',
+            'PACKAGE_NAME = "GiaDataExtraction"',
+            'EXE_NAME = "gia-data-extraction"',
         ]:
             with self.subTest(required_fragment=required_fragment):
                 self.assertIn(required_fragment, spec)
 
         self.assertNotIn("instantclient", spec.lower())
+
+    def test_build_script_and_spec_agree_on_output_names(self):
+        spec = (REPO_ROOT / "packaging/pyinstaller/gia-data-extraction.spec").read_text(
+            encoding="utf-8"
+        )
+        build_script = (REPO_ROOT / "packaging/pyinstaller/build_windows.ps1").read_text(
+            encoding="utf-8"
+        )
+
+        spec_package_name = re.search(r'PACKAGE_NAME\s*=\s*"([^"]+)"', spec)
+        spec_exe_name = re.search(r'EXE_NAME\s*=\s*"([^"]+)"', spec)
+        script_package_name = re.search(r'\$PackageName\s*=\s*"([^"]+)"', build_script)
+        script_exe_name = re.search(r'\$ExeName\s*=\s*"([^"]+)"', build_script)
+
+        self.assertIsNotNone(spec_package_name)
+        self.assertIsNotNone(spec_exe_name)
+        self.assertIsNotNone(script_package_name)
+        self.assertIsNotNone(script_exe_name)
+        self.assertEqual(script_package_name.group(1), spec_package_name.group(1))
+        self.assertEqual(script_exe_name.group(1), f"{spec_exe_name.group(1)}.exe")
+        self.assertIn("Join-Path $ResolvedDistPath $PackageName", build_script)
 
     def test_packaging_dependency_is_build_only(self):
         runtime_requirements = (REPO_ROOT / "requirements.txt").read_text(

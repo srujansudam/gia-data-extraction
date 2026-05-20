@@ -87,3 +87,27 @@ python -m data_extraction.run_extraction --mode backfill --from-date YYYY-MM-DD 
 ```powershell
 python -m data_extraction.run_extraction --mode daily --run-date YYYY-MM-DD --jobs-config config/extraction_jobs.example.json --sources orion --dry-run
 ```
+
+## Retention policy
+
+The local Internal Audit SQLite/SQLCipher database is intended to retain data for up to 2 years. Retention cleanup is config-driven and disabled by default in the example policy:
+
+```text
+config/retention_policy.example.json
+```
+
+Dry-run retention:
+
+```powershell
+python -m data_extraction.run_extraction admin apply-retention --retention-config config/retention_policy.example.json --as-of-date YYYY-MM-DD --dry-run
+```
+
+Apply retention:
+
+```powershell
+python -m data_extraction.run_extraction admin apply-retention --retention-config config/retention_policy.example.json --as-of-date YYYY-MM-DD
+```
+
+Retention only evaluates tables explicitly listed with reliable date columns. Transaction/history tables such as `transaction_data`, `dormant_account`, `credit_cards`, `exchange_rate`, `enquiry`, `eom_book_balance`, and `logs` are eligible. Master/reference/current-state tables such as `customer_data`, `account_data`, `users`, `loans`, and manual reference tables are not purged by default.
+
+`VACUUM` is optional and disabled by default because it can be expensive on large or encrypted databases.

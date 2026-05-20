@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from datetime import date
+import json
 import os
 import sys
 from typing import Sequence
@@ -17,6 +18,7 @@ from data_extraction.credentials.factory import build_credential_provider
 from data_extraction.extraction import RunContext, run_orchestrated_jobs
 from data_extraction.loaders import load_table
 from data_extraction.loaders.manual_file_ingestion import run_manual_file_ingestion
+from data_extraction.retention import apply_retention_policy, load_retention_policy_config
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -37,6 +39,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--dry-run", action="store_true", help="Plan without loading data.")
     parser.add_argument("--jobs-config", help="Optional extraction jobs JSON config path.")
+    parser.add_argument("--retention-config", help="Optional retention policy JSON config path.")
     parser.add_argument(
         "--sources",
         help="Comma-separated source groups or source names to run.",
@@ -60,6 +63,11 @@ def build_admin_parser() -> argparse.ArgumentParser:
     export_parser.add_argument("--to-date", required=True)
     export_parser.add_argument("--output", required=True)
     export_parser.add_argument("--format", choices=("csv", "jsonl"))
+    retention_parser = subparsers.add_parser("apply-retention")
+    retention_parser.add_argument("--config", help="Optional JSON config path.")
+    retention_parser.add_argument("--retention-config", required=True)
+    retention_parser.add_argument("--as-of-date", required=True)
+    retention_parser.add_argument("--dry-run", action="store_true")
     return parser
 
 
@@ -113,7 +121,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.jobs_config:
         jobs_config = load_extraction_jobs_config(args.jobs_config)
         context = _build_run_context(args, config)
-        summary = run_orchestrated_jobs(jobs_config.jobs, context)
+        retention_policy = (
+            load_retention_policy_config(args.retention_config)
+            if args.retention_config
+            else None
+        )
+        credential_provider = build_credential_provider(config)
+        summary = run_orchestrated_jobs(
+            jobs_config.jobs,
+            context,
+            retention_policy=retention_policy,
+            app_config=config,
+            credential_provider=credential_provider,
+        )
         logger.info(
             "Run summary written to %s: planned=%s succeeded=%s failed=%s "
             "attempted=%s inserted=%s updated=%s rejected=%s",
@@ -221,7 +241,7 @@ def _build_run_context(args: argparse.Namespace, config) -> RunContext:
         selected_tables=args.tables,
         selected_sources=args.sources,
         config_paths=tuple(
-            path for path in (args.config, args.jobs_config) if path
+            path for path in (args.config, args.jobs_config, args.retention_config) if path
         ),
         rejected_records_dir=config.rejected_records_dir,
         run_summary_dir=config.run_summary_dir,
@@ -249,6 +269,17 @@ def _main_admin(argv: Sequence[str] | None = None) -> int:
             output_format=args.format,
         )
         return 0
+    if args.admin_command == "apply-retention":
+        retention_policy = load_retention_policy_config(args.retention_config)
+        result = apply_retention_policy(
+            retention_policy,
+            config,
+            credential_provider,
+            as_of_date=date.fromisoformat(args.as_of_date),
+            dry_run=args.dry_run,
+        )
+        print(json.dumps(result.to_dict(), indent=2))
+        return 1 if result.errors else 0
     parser.error(f"Unknown admin command: {args.admin_command}")
 
 

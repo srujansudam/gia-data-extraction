@@ -46,6 +46,7 @@ class RunSummary:
     skipped_jobs: tuple[str, ...]
     dry_run: bool
     job_summaries: tuple[JobRunSummary, ...]
+    retention_result: dict[str, Any] | None = None
 
 
 def build_run_summary(
@@ -55,6 +56,7 @@ def build_run_summary(
     *,
     jobs_planned: int | None = None,
     ended_at: datetime | None = None,
+    retention_result: dict[str, Any] | None = None,
 ) -> RunSummary:
     ended = ended_at or datetime.now()
     succeeded = sum(1 for summary in job_summaries if summary.status == "succeeded")
@@ -80,6 +82,7 @@ def build_run_summary(
         skipped_jobs=skipped_jobs,
         dry_run=context.dry_run,
         job_summaries=tuple(job_summaries),
+        retention_result=retention_result,
     )
 
 
