@@ -4,23 +4,45 @@ __pycache__/
 venv/
 .env
 
+# Local databases
 *.db
 *.sqlite
 *.sqlite3
 *.db-journal
 *.sqlite-journal
 
+# Local input/output/client data
 input/
 output/
 exports/
 logs/
 rejected_records/
 
+# Raw source files - do not commit client/manual data
 *.xlsx
 *.xls
 *.csv
 
+# Secrets
 secrets/
 *.key
 *.pem
 config/local*
+
+# Packaging/build artifacts
+build/
+dist/
+*.spec.bak
+
+# Logs
+*.log
+
+# Pytest/cache
+.pytest_cache/
+.coverage
+htmlcov/
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/

@@ -8,7 +8,7 @@ $folders = @(
     "logs/run_summaries",
     "rejected_records",
     "data",
-    "manual_input"
+    "exports/manual_files"
 )
 
 foreach ($folder in $folders) {
@@ -16,4 +16,3 @@ foreach ($folder in $folders) {
 }
 
 Write-Host "Created/verified GIA Data Extraction folders under $InstallDir"
-

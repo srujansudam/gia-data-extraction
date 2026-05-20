@@ -1,0 +1,6 @@
+# Packaging dependencies only.
+#
+# Do not install these on the client VM. They are only needed on a development
+# or build machine to create the distributable folder.
+
+pyinstaller

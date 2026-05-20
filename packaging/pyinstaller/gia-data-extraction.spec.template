@@ -1,4 +1,7 @@
-# PyInstaller spec template only. Do not use as production build without review.
+# Historical spec template.
+#
+# Use packaging/pyinstaller/gia-data-extraction.spec for the current
+# folder-based Windows build.
 
 block_cipher = None
 
@@ -29,4 +32,3 @@ exe = EXE(
     name="gia-data-extraction",
     console=True,
 )
-
