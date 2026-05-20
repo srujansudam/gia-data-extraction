@@ -7,3 +7,4 @@ SQLAlchemy
 pandas
 openpyxl
 xlrd
+oracledb

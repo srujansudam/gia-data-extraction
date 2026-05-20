@@ -1,0 +1,48 @@
+{
+  "connections": {
+    "orion_dev_placeholder": {
+      "dsn": "host.example.invalid:1521/service_name",
+      "username_secret": "GIA_ORION_USERNAME",
+      "password_secret": "GIA_ORION_PASSWORD",
+      "thin_mode": true,
+      "oracle_client_lib_dir": null,
+      "oracle_client_config_dir": null
+    },
+    "flexcube_dev_placeholder": {
+      "dsn": "host.example.invalid:1521/service_name",
+      "username_secret": "GIA_FLEXCUBE_USERNAME",
+      "password_secret": "GIA_FLEXCUBE_PASSWORD",
+      "thin_mode": true,
+      "oracle_client_lib_dir": null,
+      "oracle_client_config_dir": null
+    },
+    "client_vm_thick_mode_placeholder": {
+      "dsn": "tns_alias_placeholder",
+      "username_secret": "GIA_ORACLE_USERNAME",
+      "password_secret": "GIA_ORACLE_PASSWORD",
+      "thin_mode": false,
+      "oracle_client_lib_dir": null,
+      "oracle_client_config_dir": null
+    }
+  },
+  "sources": [
+    {
+      "source_name": "orion_placeholder",
+      "source_type": "oracle",
+      "connection_alias": "orion_dev_placeholder",
+      "credential_reference": "orion_passwordsafe_placeholder",
+      "enabled": false,
+      "query_timeout": 300,
+      "fetch_size": 1000
+    },
+    {
+      "source_name": "flexcube_placeholder",
+      "source_type": "oracle",
+      "connection_alias": "flexcube_dev_placeholder",
+      "credential_reference": "flexcube_passwordsafe_placeholder",
+      "enabled": false,
+      "query_timeout": 300,
+      "fetch_size": 1000
+    }
+  ]
+}
