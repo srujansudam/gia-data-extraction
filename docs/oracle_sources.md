@@ -51,12 +51,21 @@ data_extraction/sql/flexcube/
 
 Templates must alias columns exactly to the target schema column names before production use. Current templates are intentionally empty/minimal placeholders and return no rows.
 
+SQL templates output EY target columns, not source schema columns. Source table names and fields may differ substantially from the EY model, and joins across multiple source tables/views may be required. The SQL output aliases are part of the source-to-target contract consumed by validation and `load_table`.
+
 Likely future ownership:
 
 - ORION: `customer_data`, `account_data`, `transaction_data`, `loans`, `eom_book_balance`, `related_parties`, `third_party_access`
 - Flexcube: `dormant_account`, `credit_cards`, `exchange_rate`, `enquiry`
 
 The final mapping should remain configurable.
+
+Source-to-target mapping notes live at:
+
+```text
+docs/source_to_target_mapping.md
+config/source_to_target_mappings.example.json
+```
 
 ## Date Parameters
 
@@ -69,4 +78,4 @@ Table-specific parameter overrides can be layered on top of the generated window
 
 ## Production Validation
 
-Final SQL validation requires client connectivity, real source schema confirmation, performance testing, and Windows packaging validation. Windows packaging must validate that the packaged executable can locate and use the client-managed Oracle Client 19c installation. None of those validations are part of Phase 4.
+Final SQL validation requires client connectivity, real source schema confirmation, performance testing, and Windows packaging validation. Production SQL must be validated with client IT before enabling jobs. Windows packaging must validate that the packaged executable can locate and use the client-managed Oracle Client 19c installation. None of those validations are part of Phase 4.

@@ -31,6 +31,51 @@
       "allow_daily": true
     },
     {
+      "job_name": "orion_related_parties",
+      "enabled": false,
+      "source_name": "orion_placeholder",
+      "source_type": "oracle",
+      "source_group": "orion",
+      "target_table": "related_parties",
+      "sql_template_path": "data_extraction/sql/orion/related_parties.sql",
+      "parameters": {},
+      "date_parameter_mapping": {},
+      "depends_on": ["orion_customer_data"],
+      "chunking": null,
+      "allow_backfill": true,
+      "allow_daily": true
+    },
+    {
+      "job_name": "orion_third_party_access",
+      "enabled": false,
+      "source_name": "orion_placeholder",
+      "source_type": "oracle",
+      "source_group": "orion",
+      "target_table": "third_party_access",
+      "sql_template_path": "data_extraction/sql/orion/third_party_access.sql",
+      "parameters": {},
+      "date_parameter_mapping": {},
+      "depends_on": ["orion_account_data"],
+      "chunking": null,
+      "allow_backfill": true,
+      "allow_daily": true
+    },
+    {
+      "job_name": "orion_loans",
+      "enabled": false,
+      "source_name": "orion_placeholder",
+      "source_type": "oracle",
+      "source_group": "orion",
+      "target_table": "loans",
+      "sql_template_path": "data_extraction/sql/orion/loans.sql",
+      "parameters": {},
+      "date_parameter_mapping": {},
+      "depends_on": ["orion_account_data"],
+      "chunking": null,
+      "allow_backfill": true,
+      "allow_daily": true
+    },
+    {
       "job_name": "orion_transaction_data",
       "enabled": false,
       "source_name": "orion_placeholder",
@@ -43,6 +88,23 @@
         "from_datetime": "from_datetime",
         "to_datetime": "to_datetime"
       },
+      "depends_on": ["orion_account_data"],
+      "chunking": {
+        "strategy": "monthly"
+      },
+      "allow_backfill": true,
+      "allow_daily": true
+    },
+    {
+      "job_name": "orion_eom_book_balance",
+      "enabled": false,
+      "source_name": "orion_placeholder",
+      "source_type": "oracle",
+      "source_group": "orion",
+      "target_table": "eom_book_balance",
+      "sql_template_path": "data_extraction/sql/orion/eom_book_balance.sql",
+      "parameters": {},
+      "date_parameter_mapping": {},
       "depends_on": ["orion_account_data"],
       "chunking": {
         "strategy": "monthly"
@@ -83,6 +145,38 @@
       "allow_daily": true
     },
     {
+      "job_name": "flexcube_exchange_rate",
+      "enabled": false,
+      "source_name": "flexcube_placeholder",
+      "source_type": "oracle",
+      "source_group": "flexcube",
+      "target_table": "exchange_rate",
+      "sql_template_path": "data_extraction/sql/flexcube/exchange_rate.sql",
+      "parameters": {},
+      "date_parameter_mapping": {},
+      "depends_on": [],
+      "chunking": null,
+      "allow_backfill": true,
+      "allow_daily": true
+    },
+    {
+      "job_name": "flexcube_enquiry",
+      "enabled": false,
+      "source_name": "flexcube_placeholder",
+      "source_type": "oracle",
+      "source_group": "flexcube",
+      "target_table": "enquiry",
+      "sql_template_path": "data_extraction/sql/flexcube/enquiry.sql",
+      "parameters": {},
+      "date_parameter_mapping": {},
+      "depends_on": [],
+      "chunking": {
+        "strategy": "daily"
+      },
+      "allow_backfill": true,
+      "allow_daily": true
+    },
+    {
       "job_name": "manual_users",
       "enabled": false,
       "source_name": "manual_users",
@@ -90,6 +184,57 @@
       "source_group": "manual_files",
       "target_table": "users",
       "manual_source_name": "manual_users",
+      "parameters": {
+        "manual_sources_config_path": "config/manual_sources.example.json"
+      },
+      "date_parameter_mapping": {},
+      "depends_on": [],
+      "chunking": null,
+      "allow_backfill": false,
+      "allow_daily": true
+    },
+    {
+      "job_name": "manual_office_accounts",
+      "enabled": false,
+      "source_name": "manual_office_accounts",
+      "source_type": "manual_file",
+      "source_group": "manual_files",
+      "target_table": "office_accounts",
+      "manual_source_name": "manual_office_accounts",
+      "parameters": {
+        "manual_sources_config_path": "config/manual_sources.example.json"
+      },
+      "date_parameter_mapping": {},
+      "depends_on": [],
+      "chunking": null,
+      "allow_backfill": false,
+      "allow_daily": true
+    },
+    {
+      "job_name": "manual_allowed_third_party",
+      "enabled": false,
+      "source_name": "manual_allowed_third_party",
+      "source_type": "manual_file",
+      "source_group": "manual_files",
+      "target_table": "allowed_third_party",
+      "manual_source_name": "manual_allowed_third_party",
+      "parameters": {
+        "manual_sources_config_path": "config/manual_sources.example.json"
+      },
+      "date_parameter_mapping": {},
+      "depends_on": [],
+      "chunking": null,
+      "allow_backfill": false,
+      "allow_daily": true
+    },
+    {
+      "job_name": "manual_legal_rulings",
+      "enabled": false,
+      "source_name": "manual_legal_rulings",
+      "source_type": "manual_file",
+      "source_group": "manual_files",
+      "target_table": "legal_rulings",
+      "manual_source_name": "manual_legal_rulings",
       "parameters": {
         "manual_sources_config_path": "config/manual_sources.example.json"
       },

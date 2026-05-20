@@ -43,6 +43,8 @@ Each job can define:
 
 The load strategy is not configured here. It comes from the Phase 2 table registry.
 
+For SQL-backed jobs, `target_table` is the EY target table. It is not a source table name. SQL templates must output aliases matching EY target columns so the downstream validation and loading framework can treat all sources consistently.
+
 ## Planning
 
 The planner filters jobs by:
@@ -101,3 +103,4 @@ No retry logic is implemented yet.
 
 ORION and Flexcube jobs will later use the Oracle connector and SQL templates. HRIS remains future work. Final SQL validation requires client connectivity, source schema confirmation, and performance testing.
 
+Before any ORION or Flexcube job is enabled, its source-to-target mapping and SQL aliases must be validated with client IT.

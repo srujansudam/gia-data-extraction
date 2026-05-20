@@ -1,0 +1,170 @@
+{
+  "mappings": [
+    {
+      "target_table": "customer_data",
+      "source_group": "orion",
+      "source_name": "orion_placeholder",
+      "sql_template_path": "data_extraction/sql/orion/customer_data.sql",
+      "mapping_status": "placeholder",
+      "expected_output_columns": ["customer_code", "phone_number", "creation_date", "identification_number", "customer_name", "customer_address", "age", "deceased_date", "dormant"],
+      "required_output_columns": ["customer_code"],
+      "notes": "Likely built from ORION customer master data. Source tables/views and exact field mapping are not confirmed.",
+      "confirmation_required": ["ORION customer source object", "customer identifier field", "creation date field", "dormant/deceased indicators"]
+    },
+    {
+      "target_table": "account_data",
+      "source_group": "orion",
+      "source_name": "orion_placeholder",
+      "sql_template_path": "data_extraction/sql/orion/account_data.sql",
+      "mapping_status": "placeholder",
+      "expected_output_columns": ["account_number", "account_currency", "acc_designation", "customer_code"],
+      "required_output_columns": ["account_number"],
+      "notes": "Likely built from ORION account master joined to customer/account-owner data.",
+      "confirmation_required": ["ORION account source object", "account number field", "customer linkage", "currency and designation fields"]
+    },
+    {
+      "target_table": "transaction_data",
+      "source_group": "orion",
+      "source_name": "orion_placeholder",
+      "sql_template_path": "data_extraction/sql/orion/transaction_data.sql",
+      "mapping_status": "placeholder",
+      "expected_output_columns": ["transaction_serial_number", "first_loan_drawdown_date", "transaction_reference", "channel_lvl_4", "transaction_date_time", "cheque_number", "detailed_statement_description", "user_code", "amount", "transaction_code_description", "transaction_product_description", "account_number", "initiator_id", "statement_description"],
+      "required_output_columns": ["transaction_reference"],
+      "notes": "May require joins across transaction, channel, product, account, user/initiator, and description sources.",
+      "confirmation_required": ["incremental date field", "transaction reference uniqueness", "serial number fallback", "amount sign convention", "user/initiator source"]
+    },
+    {
+      "target_table": "loans",
+      "source_group": "orion",
+      "source_name": "orion_placeholder",
+      "sql_template_path": "data_extraction/sql/orion/loans.sql",
+      "mapping_status": "placeholder",
+      "expected_output_columns": ["account_number", "customer_code", "product_lvl_6", "product_lvl_7"],
+      "required_output_columns": ["account_number", "customer_code"],
+      "notes": "Likely built from ORION loan/account product data.",
+      "confirmation_required": ["loan source object", "product hierarchy fields", "customer linkage"]
+    },
+    {
+      "target_table": "eom_book_balance",
+      "source_group": "orion",
+      "source_name": "orion_placeholder",
+      "sql_template_path": "data_extraction/sql/orion/eom_book_balance.sql",
+      "mapping_status": "placeholder",
+      "expected_output_columns": ["eom_date", "customer_code", "account_number", "product_lvl_7", "book_balance"],
+      "required_output_columns": ["eom_date", "customer_code", "account_number", "book_balance"],
+      "notes": "Likely built from ORION month-end balances or ledger snapshots.",
+      "confirmation_required": ["EOM balance source object", "month-end date field", "book balance calculation"]
+    },
+    {
+      "target_table": "related_parties",
+      "source_group": "orion",
+      "source_name": "orion_placeholder",
+      "sql_template_path": "data_extraction/sql/orion/related_parties.sql",
+      "mapping_status": "placeholder",
+      "expected_output_columns": ["user_code", "customer_code"],
+      "required_output_columns": ["user_code", "customer_code"],
+      "notes": "May come from ORION or manual files depending on confirmed source of employee/customer relationships.",
+      "confirmation_required": ["authoritative relationship source", "user code source", "customer code source"]
+    },
+    {
+      "target_table": "third_party_access",
+      "source_group": "orion",
+      "source_name": "orion_placeholder",
+      "sql_template_path": "data_extraction/sql/orion/third_party_access.sql",
+      "mapping_status": "placeholder",
+      "expected_output_columns": ["customer_code", "account_code"],
+      "required_output_columns": ["customer_code", "account_code"],
+      "notes": "Likely built from ORION authority/third-party access tables.",
+      "confirmation_required": ["third-party authority source object", "customer/account linkage", "active/inactive filtering"]
+    },
+    {
+      "target_table": "dormant_account",
+      "source_group": "flexcube",
+      "source_name": "flexcube_placeholder",
+      "sql_template_path": "data_extraction/sql/flexcube/dormant_account.sql",
+      "mapping_status": "placeholder",
+      "expected_output_columns": ["account_number", "date", "dormant"],
+      "required_output_columns": ["account_number", "date"],
+      "notes": "Snapshot table. Same account_number can appear across dates. Reruns delete/reload the snapshot date.",
+      "confirmation_required": ["Flexcube dormancy source", "snapshot date definition", "dormant flag mapping"]
+    },
+    {
+      "target_table": "credit_cards",
+      "source_group": "flexcube",
+      "source_name": "flexcube_placeholder",
+      "sql_template_path": "data_extraction/sql/flexcube/credit_cards.sql",
+      "mapping_status": "placeholder",
+      "expected_output_columns": ["transaction_reference", "user_code", "date", "customer_code", "branch_code", "amount", "credit_card_number"],
+      "required_output_columns": ["transaction_reference", "user_code", "date"],
+      "notes": "Likely built from Flexcube card transaction/application data.",
+      "confirmation_required": ["credit card source object", "transaction reference uniqueness", "user/customer linkage"]
+    },
+    {
+      "target_table": "exchange_rate",
+      "source_group": "flexcube",
+      "source_name": "flexcube_placeholder",
+      "sql_template_path": "data_extraction/sql/flexcube/exchange_rate.sql",
+      "mapping_status": "placeholder",
+      "expected_output_columns": ["transaction_id", "customer_code", "base_currency", "transaction_type", "branch", "amount", "transaction_currency", "exchange_rate", "middle_rate", "transaction_date"],
+      "required_output_columns": ["transaction_id", "customer_code", "base_currency", "transaction_type", "amount", "transaction_currency", "exchange_rate"],
+      "notes": "Likely built from Flexcube FX transaction tables.",
+      "confirmation_required": ["FX source object", "buy/sell mapping", "rate fields", "transaction_id uniqueness"]
+    },
+    {
+      "target_table": "enquiry",
+      "source_group": "flexcube",
+      "source_name": "flexcube_placeholder",
+      "sql_template_path": "data_extraction/sql/flexcube/enquiry.sql",
+      "mapping_status": "placeholder",
+      "expected_output_columns": ["user_code", "function_id", "start_time", "action_time", "terminal_id", "branch_code", "description", "action", "pkvals", "breadcrumbs", "error_msg"],
+      "required_output_columns": ["user_code", "function_id", "start_time", "action_time", "action"],
+      "notes": "Likely built from Flexcube enquiry/audit logs.",
+      "confirmation_required": ["audit/enquiry source object", "unique key fields", "action/action_time definitions"]
+    },
+    {
+      "target_table": "users",
+      "source_group": "manual_files",
+      "source_name": "manual_users_or_lotus_bov_employees",
+      "sql_template_path": null,
+      "mapping_status": "partial",
+      "expected_output_columns": ["user_code", "customer_code", "id_card_number", "account_number", "departure_date", "departure_details", "location"],
+      "required_output_columns": ["user_code"],
+      "notes": "Manual users can map directly. Lotus BOV Employees maps Flexcube Number to user_code and Location to location; other source fields are unmapped.",
+      "confirmation_required": ["authoritative user source", "employee/customer linkage", "departure fields"]
+    },
+    {
+      "target_table": "office_accounts",
+      "source_group": "manual_files",
+      "source_name": "manual_office_accounts",
+      "sql_template_path": null,
+      "mapping_status": "partial",
+      "expected_output_columns": ["office_account_number", "customer_code"],
+      "required_output_columns": ["office_account_number"],
+      "notes": "Manual file mapping currently defined by config template.",
+      "confirmation_required": ["office account export owner", "customer_code availability"]
+    },
+    {
+      "target_table": "allowed_third_party",
+      "source_group": "manual_files",
+      "source_name": "manual_allowed_third_party",
+      "sql_template_path": null,
+      "mapping_status": "partial",
+      "expected_output_columns": ["customer_code", "account_code", "reason"],
+      "required_output_columns": ["customer_code", "account_code"],
+      "notes": "Manual file mapping currently defined by config template.",
+      "confirmation_required": ["business definition of allowed third party", "reason values"]
+    },
+    {
+      "target_table": "legal_rulings",
+      "source_group": "manual_files",
+      "source_name": "manual_legal_rulings_or_lotus_succession",
+      "sql_template_path": null,
+      "mapping_status": "partial",
+      "expected_output_columns": ["deceased_customer_code", "deceased_account_number", "ruling_holder_ID"],
+      "required_output_columns": ["deceased_customer_code", "deceased_account_number", "ruling_holder_ID"],
+      "notes": "Manual legal rulings can map if all required fields are present. Lotus Succession only provides deceased_customer_code currently and remains disabled.",
+      "confirmation_required": ["deceased_account_number source", "ruling_holder_ID source", "Succession export enrichment path"]
+    }
+  ]
+}
+
