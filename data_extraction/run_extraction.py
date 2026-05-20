@@ -10,6 +10,7 @@ from typing import Sequence
 from data_extraction.config.logging_config import setup_logging
 from data_extraction.config.settings import load_config
 from data_extraction.constants import EXTRACTION_LOAD_ORDER
+from data_extraction.loaders import load_table
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -52,9 +53,25 @@ def main(argv: Sequence[str] | None = None) -> int:
     logger.info("Tables selected: %s", ", ".join(args.tables))
 
     if args.dry_run:
-        logger.info("Dry-run mode enabled. No source extraction or target load will run.")
+        logger.info("Dry-run mode enabled. Running loader validation with sample records.")
+        run_context = {"config": config}
+        for table_name in args.tables:
+            result = load_table(
+                table_name,
+                _sample_records_for_dry_run(table_name),
+                db_session=None,
+                run_context=run_context,
+                dry_run=True,
+            )
+            logger.info(
+                "Dry-run result for %s: attempted=%s valid=%s rejected=%s",
+                table_name,
+                result.attempted_count,
+                result.valid_count,
+                result.rejected_count,
+            )
     else:
-        logger.info("Phase 1 skeleton only. Real source queries and loads are not implemented.")
+        logger.info("Real source extraction and target loading are not implemented yet.")
 
     return 0
 
@@ -100,6 +117,72 @@ def _parse_iso_date(
         return date.fromisoformat(value)
     except ValueError:
         parser.error(f"{argument_name} must use YYYY-MM-DD format.")
+
+
+def _sample_records_for_dry_run(table_name: str) -> list[dict[str, object]]:
+    """Return one in-memory record for exercising dry-run validation only."""
+
+    samples: dict[str, list[dict[str, object]]] = {
+        "customer_data": [{"customer_code": "CUST001"}],
+        "account_data": [{"account_number": "ACC001", "customer_code": "CUST001"}],
+        "users": [{"user_code": "USR001"}],
+        "office_accounts": [{"office_account_number": "OFF001"}],
+        "allowed_third_party": [
+            {"customer_code": "CUST001", "account_code": "ACC001"}
+        ],
+        "third_party_access": [
+            {"customer_code": "CUST001", "account_code": "ACC001"}
+        ],
+        "related_parties": [{"user_code": "USR001", "customer_code": "CUST001"}],
+        "loans": [{"account_number": "ACC001", "customer_code": "CUST001"}],
+        "legal_rulings": [
+            {
+                "deceased_customer_code": "CUST001",
+                "deceased_account_number": "ACC001",
+                "ruling_holder_ID": "CUST002",
+            }
+        ],
+        "dormant_account": [
+            {"account_number": "ACC001", "date": "2026-05-20", "dormant": True}
+        ],
+        "transaction_data": [{"transaction_reference": "TXN001"}],
+        "credit_cards": [
+            {
+                "transaction_reference": "CARD001",
+                "user_code": "USR001",
+                "date": "2026-05-20",
+            }
+        ],
+        "exchange_rate": [
+            {
+                "transaction_id": 1,
+                "customer_code": "CUST001",
+                "base_currency": "EUR",
+                "transaction_type": "buy",
+                "amount": 100.0,
+                "transaction_currency": "USD",
+                "exchange_rate": 1.1,
+            }
+        ],
+        "enquiry": [
+            {
+                "user_code": "USR001",
+                "function_id": "FUNC001",
+                "start_time": "2026-05-20T09:00:00",
+                "terminal_id": "TERM001",
+                "action": "VIEW",
+            }
+        ],
+        "eom_book_balance": [
+            {
+                "eom_date": "2026-05-20",
+                "customer_code": "CUST001",
+                "account_number": "ACC001",
+                "book_balance": 1000.0,
+            }
+        ],
+    }
+    return samples[table_name]
 
 
 if __name__ == "__main__":

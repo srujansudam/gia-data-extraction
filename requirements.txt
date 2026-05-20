@@ -4,4 +4,4 @@
 # packaged executable/folder and should not require Python to be installed.
 
 SQLAlchemy
-
+pandas
