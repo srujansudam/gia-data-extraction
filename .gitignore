@@ -22,6 +22,7 @@ rejected_records/
 *.xlsx
 *.xls
 *.csv
+*.zip
 
 # Secrets
 secrets/
