@@ -55,3 +55,13 @@ dist\gia-data-extraction\gia-data-extraction.exe --mode daily --run-date YYYY-MM
 ```
 
 The packaged build should bundle the Python runtime, runtime libraries, SQL files, config templates, and documentation/runbook. SQLCipher and Oracle driver packaging will need Windows validation before production release.
+
+## Manual file ingestion
+
+Manual Excel/CSV ingestion is documented in:
+
+```text
+docs/manual_file_ingestion.md
+```
+
+Example config is provided under `config/`, and header-only templates are documented under `docs/` and committed as `.csv.template` files under `templates/manual_files/`. Real source files and client data must never be committed.

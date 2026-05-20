@@ -11,6 +11,7 @@ from data_extraction.config.logging_config import setup_logging
 from data_extraction.config.settings import load_config
 from data_extraction.constants import EXTRACTION_LOAD_ORDER
 from data_extraction.loaders import load_table
+from data_extraction.loaders.manual_file_ingestion import run_manual_file_ingestion
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -18,7 +19,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--config", help="Optional JSON config path.")
     parser.add_argument(
         "--mode",
-        choices=("backfill", "daily"),
+        choices=("backfill", "daily", "manual-files"),
         required=True,
         help="Extraction mode.",
     )
@@ -37,20 +38,41 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = build_parser()
     args = parser.parse_args(argv)
     _validate_args(parser, args)
-    args.tables = _parse_tables(parser, args.tables)
+    args.tables = () if args.mode == "manual-files" else _parse_tables(parser, args.tables)
     return args
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
-    config = load_config(args.config)
+    config = load_config(None if args.mode == "manual-files" else args.config)
     logger = setup_logging(config.log_level, config.log_file)
 
     encryption_key_available = bool(os.environ.get(config.db_key_env_var))
     logger.info("Starting %s extraction run.", args.mode)
     logger.info("Target database path configured: %s", config.db_path)
     logger.info("SQLCipher key environment variable present: %s", encryption_key_available)
-    logger.info("Tables selected: %s", ", ".join(args.tables))
+    if args.tables:
+        logger.info("Tables selected: %s", ", ".join(args.tables))
+
+    if args.mode == "manual-files":
+        results = run_manual_file_ingestion(
+            args.config,
+            config,
+            dry_run=args.dry_run,
+        )
+        for result in results:
+            logger.info(
+                "Manual file result for %s: attempted=%s valid=%s inserted=%s "
+                "updated=%s rejected=%s dry_run=%s",
+                result.table_name,
+                result.attempted_count,
+                result.valid_count,
+                result.inserted_count,
+                result.updated_count,
+                result.rejected_count,
+                result.dry_run,
+            )
+        return 0
 
     if args.dry_run:
         logger.info("Dry-run mode enabled. Running loader validation with sample records.")
@@ -91,6 +113,14 @@ def _validate_args(parser: argparse.ArgumentParser, args: argparse.Namespace) ->
         _parse_iso_date(parser, args.run_date, "--run-date")
         if args.from_date or args.to_date:
             parser.error("--from-date and --to-date are only valid with --mode backfill.")
+
+    if args.mode == "manual-files":
+        if not args.config:
+            parser.error("--mode manual-files requires --config.")
+        if args.run_date or args.from_date or args.to_date:
+            parser.error("Date arguments are not valid with --mode manual-files.")
+        if args.tables:
+            parser.error("--tables is not valid with --mode manual-files.")
 
 
 def _parse_tables(

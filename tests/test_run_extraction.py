@@ -52,6 +52,25 @@ class RunExtractionCliTests(unittest.TestCase):
                     ]
                 )
 
+    def test_manual_files_mode_requires_config(self):
+        with redirect_stderr(StringIO()):
+            with self.assertRaises(SystemExit):
+                parse_args(["--mode", "manual-files", "--dry-run"])
+
+    def test_manual_files_mode_accepts_config_without_dates(self):
+        args = parse_args(
+            [
+                "--mode",
+                "manual-files",
+                "--config",
+                "config/manual_sources.example.json",
+                "--dry-run",
+            ]
+        )
+
+        self.assertEqual(args.tables, ())
+        self.assertTrue(args.dry_run)
+
 
 if __name__ == "__main__":
     unittest.main()

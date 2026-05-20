@@ -1,2 +1,6 @@
-"""Connector abstractions will live here in later phases."""
+"""Connector abstractions."""
+
+from data_extraction.connectors.file_connector import ManualFileConnector
+
+__all__ = ["ManualFileConnector"]
 

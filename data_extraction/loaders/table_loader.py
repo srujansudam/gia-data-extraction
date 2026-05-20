@@ -53,6 +53,7 @@ def load_table(
         validation_result.rejected_records,
         rejected_dir,
         file_format=rejected_format,
+        metadata=context.get("rejected_record_metadata"),
     )
 
     if dry_run:

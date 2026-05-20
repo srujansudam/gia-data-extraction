@@ -1,0 +1,155 @@
+{
+  "rejected_records_dir": "rejected_records/manual_files",
+  "rejected_records_format": "jsonl",
+  "sources": [
+    {
+      "source_name": "manual_users",
+      "target_table": "users",
+      "file_path": "C:/path/to/manual/users_export.csv",
+      "sheet_name": null,
+      "header_row": 0,
+      "load_enabled": true,
+      "unexpected_columns": "log",
+      "column_mappings": {
+        "User Code": "user_code",
+        "Customer Code": "customer_code",
+        "ID Card Number": "id_card_number",
+        "Account Number": "account_number",
+        "Departure Date": "departure_date",
+        "Departure Details": "departure_details",
+        "Location": "location"
+      },
+      "default_values": {},
+      "date_format_hints": {
+        "departure_date": "%Y-%m-%d"
+      }
+    },
+    {
+      "source_name": "manual_office_accounts",
+      "target_table": "office_accounts",
+      "file_path": "C:/path/to/manual/office_accounts_export.csv",
+      "header_row": 0,
+      "load_enabled": true,
+      "unexpected_columns": "log",
+      "column_mappings": {
+        "Office Account Number": "office_account_number",
+        "Customer Code": "customer_code"
+      },
+      "default_values": {},
+      "date_format_hints": {}
+    },
+    {
+      "source_name": "manual_allowed_third_party",
+      "target_table": "allowed_third_party",
+      "file_path": "C:/path/to/manual/allowed_third_party_export.csv",
+      "header_row": 0,
+      "load_enabled": true,
+      "unexpected_columns": "log",
+      "column_mappings": {
+        "Customer Code": "customer_code",
+        "Account Code": "account_code",
+        "Reason": "reason"
+      },
+      "default_values": {},
+      "date_format_hints": {}
+    },
+    {
+      "source_name": "manual_related_parties",
+      "target_table": "related_parties",
+      "file_path": "C:/path/to/manual/related_parties_export.csv",
+      "header_row": 0,
+      "load_enabled": true,
+      "unexpected_columns": "log",
+      "column_mappings": {
+        "User Code": "user_code",
+        "Customer Code": "customer_code"
+      },
+      "default_values": {},
+      "date_format_hints": {}
+    },
+    {
+      "source_name": "manual_third_party_access",
+      "target_table": "third_party_access",
+      "file_path": "C:/path/to/manual/third_party_access_export.csv",
+      "header_row": 0,
+      "load_enabled": false,
+      "unexpected_columns": "log",
+      "column_mappings": {
+        "Customer Code": "customer_code",
+        "Account Code": "account_code"
+      },
+      "default_values": {},
+      "date_format_hints": {}
+    },
+    {
+      "source_name": "lotus_bov_employees",
+      "target_table": "users",
+      "file_path": "C:/path/to/lotus_notes/bov_employees.xlsx",
+      "sheet_name": null,
+      "header_row": 0,
+      "load_enabled": true,
+      "unexpected_columns": "log",
+      "column_mappings": {
+        "Flexcube Number": "user_code",
+        "Location": "location"
+      },
+      "default_values": {},
+      "date_format_hints": {}
+    },
+    {
+      "source_name": "lotus_succession_legal_rulings",
+      "target_table": "legal_rulings",
+      "file_path": "C:/path/to/lotus_notes/succession_legal_rulings.xlsx",
+      "sheet_name": null,
+      "header_row": 0,
+      "load_enabled": false,
+      "mapping_status": "incomplete: deceased_account_number and ruling_holder_ID are required by target schema",
+      "unexpected_columns": "log",
+      "column_mappings": {
+        "Deceased Customer Code": "deceased_customer_code"
+      },
+      "default_values": {},
+      "date_format_hints": {}
+    },
+    {
+      "source_name": "lotus_poa_revocation",
+      "target_table": null,
+      "file_path": "C:/path/to/lotus_notes/poa_revocation.xlsx",
+      "sheet_name": null,
+      "header_row": 0,
+      "load_enabled": false,
+      "mapping_status": "no current EY target table mapping",
+      "unexpected_columns": "log",
+      "column_mappings": {},
+      "default_values": {},
+      "date_format_hints": {}
+    },
+    {
+      "source_name": "lotus_discrepancies_management",
+      "target_table": null,
+      "file_path": "C:/path/to/lotus_notes/discrepancies_management.xlsx",
+      "sheet_name": null,
+      "header_row": 0,
+      "load_enabled": false,
+      "mapping_status": "no current EY target table mapping",
+      "unexpected_columns": "log",
+      "column_mappings": {},
+      "default_values": {},
+      "date_format_hints": {}
+    },
+    {
+      "source_name": "lotus_garnishee_orders",
+      "target_table": null,
+      "file_path": "C:/path/to/lotus_notes/garnishee_orders.xlsx",
+      "sheet_name": null,
+      "header_row": 0,
+      "load_enabled": false,
+      "mapping_status": "no current EY target table mapping",
+      "unexpected_columns": "log",
+      "column_mappings": {},
+      "default_values": {},
+      "date_format_hints": {}
+    }
+  ]
+}
+
