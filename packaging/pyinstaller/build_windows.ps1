@@ -1,60 +1,79 @@
-param(
-    [string]$SpecPath = "packaging/pyinstaller/gia-data-extraction.spec",
-    [string]$DistPath = "dist",
-    [string]$BuildPath = "build"
-)
-
 $ErrorActionPreference = "Stop"
 
 $PackageName = "GiaDataExtraction"
 $ExeName = "gia-data-extraction.exe"
-$RepoRoot = Resolve-Path (Join-Path $PSScriptRoot "..\..")
-$ResolvedSpecPath = Join-Path $RepoRoot $SpecPath
-$ResolvedDistPath = Join-Path $RepoRoot $DistPath
-$ResolvedBuildPath = Join-Path $RepoRoot $BuildPath
-$PackageDir = Join-Path $ResolvedDistPath $PackageName
-$ExePath = Join-Path $PackageDir $ExeName
 
-if (-not (Test-Path $ResolvedSpecPath)) {
-    throw "PyInstaller spec file not found: $ResolvedSpecPath"
-}
+$ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$RepoRoot = Resolve-Path (Join-Path $ScriptDir "..\..")
+$SpecFile = Join-Path $ScriptDir "gia-data-extraction.spec"
 
-Write-Host "Cleaning previous PyInstaller build output..."
-if (Test-Path $ResolvedBuildPath) {
-    Remove-Item -Recurse -Force $ResolvedBuildPath
-}
-if (Test-Path $PackageDir) {
-    Remove-Item -Recurse -Force $PackageDir
-}
+$DistDir = Join-Path $RepoRoot "dist"
+$BuildDir = Join-Path $RepoRoot "build"
 
-Write-Host "Building folder distribution with PyInstaller..."
+Write-Host "Repo root: $RepoRoot"
+Write-Host "Spec file: $SpecFile"
+
 Push-Location $RepoRoot
+
 try {
-    pyinstaller --clean --noconfirm --distpath $ResolvedDistPath --workpath $ResolvedBuildPath $ResolvedSpecPath
+    Write-Host "Cleaning previous PyInstaller build output..."
+    Remove-Item $DistDir -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item $BuildDir -Recurse -Force -ErrorAction SilentlyContinue
+
+    New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
+    New-Item -ItemType Directory -Force -Path $BuildDir | Out-Null
+
+    $ResolvedDistPath = (Resolve-Path $DistDir).Path
+    $ResolvedBuildPath = (Resolve-Path $BuildDir).Path
+    $PackageDir = Join-Path $ResolvedDistPath $PackageName
+    $ExePath = Join-Path $PackageDir $ExeName
+
+    Write-Host "Building folder distribution with PyInstaller..."
+    python -m PyInstaller --clean --noconfirm --distpath $ResolvedDistPath --workpath $ResolvedBuildPath $SpecFile
+
+    if (-not (Test-Path $PackageDir)) {
+        Write-Host "Contents of dist folder:"
+        Get-ChildItem $ResolvedDistPath -Force -ErrorAction SilentlyContinue
+        throw "Expected package folder was not created: $PackageDir"
+    }
+
+    if (-not (Test-Path $ExePath)) {
+        Write-Host "Contents of package folder:"
+        Get-ChildItem $PackageDir -Force -ErrorAction SilentlyContinue
+        throw "Expected executable was not created: $ExePath"
+    }
+
+    Write-Host "Creating runtime folders..."
+    New-Item -ItemType Directory -Force -Path (Join-Path $PackageDir "logs") | Out-Null
+    New-Item -ItemType Directory -Force -Path (Join-Path $PackageDir "logs\run_summaries") | Out-Null
+    New-Item -ItemType Directory -Force -Path (Join-Path $PackageDir "rejected_records") | Out-Null
+    New-Item -ItemType Directory -Force -Path (Join-Path $PackageDir "data") | Out-Null
+    New-Item -ItemType Directory -Force -Path (Join-Path $PackageDir "exports\manual_files") | Out-Null
+
+    Write-Host "Copying external editable package assets..."
+
+    $AssetCopies = @(
+        @{ Source = Join-Path $RepoRoot "config"; Target = Join-Path $PackageDir "config" },
+        @{ Source = Join-Path $RepoRoot "docs"; Target = Join-Path $PackageDir "docs" },
+        @{ Source = Join-Path $RepoRoot "deployment"; Target = Join-Path $PackageDir "deployment" },
+        @{ Source = Join-Path $RepoRoot "templates"; Target = Join-Path $PackageDir "templates" },
+        @{ Source = Join-Path $RepoRoot "data_extraction\sql"; Target = Join-Path $PackageDir "data_extraction\sql" }
+    )
+
+    foreach ($Asset in $AssetCopies) {
+        if (Test-Path $Asset.Source) {
+            $Parent = Split-Path -Parent $Asset.Target
+            New-Item -ItemType Directory -Force -Path $Parent | Out-Null
+            Copy-Item $Asset.Source $Asset.Target -Recurse -Force
+            Write-Host "Copied $($Asset.Source) -> $($Asset.Target)"
+        }
+    }
+
+    Write-Host ""
+    Write-Host "Build completed successfully."
+    Write-Host "Package folder: $PackageDir"
+    Write-Host "Executable: $ExePath"
 }
 finally {
     Pop-Location
 }
-
-if (-not (Test-Path $PackageDir)) {
-    throw "Expected package folder was not created: $PackageDir"
-}
-if (-not (Test-Path $ExePath)) {
-    throw "Expected executable was not created: $ExePath"
-}
-
-$runtimeFolders = @(
-    "logs",
-    "logs/run_summaries",
-    "rejected_records",
-    "data",
-    "exports/manual_files"
-)
-
-foreach ($folder in $runtimeFolders) {
-    New-Item -ItemType Directory -Force -Path (Join-Path $PackageDir $folder) | Out-Null
-}
-
-Write-Host "Package created at $PackageDir"
-Write-Host "Executable created at $ExePath"
-Write-Host "Oracle Client 19c is not bundled. Validate thick mode on the client VM."
