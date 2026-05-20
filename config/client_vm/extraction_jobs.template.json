@@ -1,0 +1,20 @@
+{
+  "jobs": [
+    {
+      "job_name": "orion_customer_data",
+      "enabled": false,
+      "source_name": "orion",
+      "source_type": "oracle",
+      "source_group": "orion",
+      "target_table": "customer_data",
+      "sql_template_path": "sql/orion/customer_data.sql",
+      "parameters": {},
+      "date_parameter_mapping": {},
+      "depends_on": [],
+      "chunking": null,
+      "allow_backfill": true,
+      "allow_daily": true
+    }
+  ]
+}
+

@@ -3,6 +3,7 @@ from contextlib import redirect_stderr
 from io import StringIO
 import json
 from pathlib import Path
+import sqlite3
 from tempfile import TemporaryDirectory
 
 from data_extraction.constants import EXTRACTION_LOAD_ORDER
@@ -153,6 +154,47 @@ class RunExtractionCliTests(unittest.TestCase):
             payload = json.loads(summaries[0].read_text(encoding="utf-8"))
             self.assertEqual(payload["jobs_succeeded"], 1)
             self.assertTrue(payload["dry_run"])
+
+    def test_admin_export_logs_accepts_config_after_subcommand(self):
+        with TemporaryDirectory() as temp_dir:
+            temp_path = Path(temp_dir)
+            db_path = temp_path / "target.db"
+            output_path = temp_path / "logs_export.csv"
+            app_config_path = temp_path / "app_config.json"
+            app_config_path.write_text(
+                json.dumps({"db_path": str(db_path), "db_encryption_enabled": False}),
+                encoding="utf-8",
+            )
+            connection = sqlite3.connect(db_path)
+            try:
+                connection.execute(
+                    "CREATE TABLE logs (id INTEGER PRIMARY KEY, date_time TEXT, level TEXT, message TEXT, username TEXT)"
+                )
+                connection.execute(
+                    "INSERT INTO logs (date_time, level, message, username) VALUES (?, ?, ?, ?)",
+                    ("2026-05-20 10:00:00", "INFO", "startup", "system"),
+                )
+                connection.commit()
+            finally:
+                connection.close()
+
+            exit_code = main(
+                [
+                    "admin",
+                    "export-logs",
+                    "--config",
+                    str(app_config_path),
+                    "--from-date",
+                    "2026-05-20",
+                    "--to-date",
+                    "2026-05-20",
+                    "--output",
+                    str(output_path),
+                ]
+            )
+
+            self.assertEqual(exit_code, 0)
+            self.assertIn("startup", output_path.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,32 @@
+# PyInstaller spec template only. Do not use as production build without review.
+
+block_cipher = None
+
+a = Analysis(
+    ["data_extraction/run_extraction.py"],
+    pathex=[],
+    binaries=[],
+    datas=[
+        ("data_extraction/sql", "sql"),
+        ("docs", "docs"),
+        ("config/client_vm", "config/templates")
+    ],
+    hiddenimports=["oracledb"],
+    hookspath=[],
+    runtime_hooks=[],
+    excludes=["pytest"],
+    cipher=block_cipher,
+)
+
+pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
+
+exe = EXE(
+    pyz,
+    a.scripts,
+    a.binaries,
+    a.zipfiles,
+    a.datas,
+    name="gia-data-extraction",
+    console=True,
+)
+

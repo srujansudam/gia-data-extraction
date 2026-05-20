@@ -30,6 +30,12 @@ class RunSummary:
     mode: str
     started_at: str
     ended_at: str
+    credential_provider_type: str
+    db_encryption_configured: bool
+    log_file_path: str | None
+    db_logging_enabled: bool
+    rejected_records_dir: str
+    run_summary_dir: str
     jobs_planned: int
     jobs_succeeded: int
     jobs_failed: int
@@ -58,6 +64,12 @@ def build_run_summary(
         mode=context.mode,
         started_at=context.started_at.isoformat(),
         ended_at=ended.isoformat(),
+        credential_provider_type=context.credential_provider_type,
+        db_encryption_configured=context.db_encryption_configured,
+        log_file_path=context.log_file_path,
+        db_logging_enabled=context.db_logging_enabled,
+        rejected_records_dir=context.rejected_records_dir,
+        run_summary_dir=context.run_summary_dir,
         jobs_planned=jobs_planned if jobs_planned is not None else len(job_summaries),
         jobs_succeeded=succeeded,
         jobs_failed=failed,

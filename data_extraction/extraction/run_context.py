@@ -23,6 +23,10 @@ class RunContext:
     rejected_records_dir: str = "rejected_records"
     run_summary_dir: str = "logs/run_summaries"
     target_db_path: str = "audit.db"
+    credential_provider_type: str = "env"
+    db_encryption_configured: bool = False
+    log_file_path: str | None = None
+    db_logging_enabled: bool = True
     fail_fast: bool = True
 
     @property

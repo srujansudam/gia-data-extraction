@@ -8,6 +8,9 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
+from data_extraction.config.settings import ExtractionConfig
+from data_extraction.credentials import CredentialProvider
+
 
 def connect_to_target_db(
     db_path: str | Path,
@@ -43,3 +46,23 @@ def _import_sqlcipher_driver() -> ModuleType:
             "SQLCipher encryption requested but pysqlcipher3 is not installed."
         ) from exc
 
+
+def get_db_encryption_key(
+    config: ExtractionConfig,
+    credential_provider: CredentialProvider,
+) -> str | None:
+    """Retrieve the SQLCipher key by reference when encryption is enabled."""
+
+    if not config.db_encryption_enabled:
+        return None
+    return credential_provider.get_secret(config.db_key_secret_ref)
+
+
+def connect_to_target_db_from_config(
+    config: ExtractionConfig,
+    credential_provider: CredentialProvider,
+    *,
+    timeout: float = 30.0,
+) -> Any:
+    encryption_key = get_db_encryption_key(config, credential_provider)
+    return connect_to_target_db(config.db_path, encryption_key, timeout=timeout)

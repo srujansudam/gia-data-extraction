@@ -1,0 +1,22 @@
+{
+  "rejected_records_dir": "<INSTALL_DIR>/rejected_records/manual_files",
+  "rejected_records_format": "jsonl",
+  "sources": [
+    {
+      "source_name": "manual_users",
+      "target_table": "users",
+      "file_path": "<MANUAL_INPUT_DIR>/users_export.csv",
+      "sheet_name": null,
+      "header_row": 0,
+      "load_enabled": false,
+      "unexpected_columns": "log",
+      "column_mappings": {
+        "User Code": "user_code",
+        "Location": "location"
+      },
+      "default_values": {},
+      "date_format_hints": {}
+    }
+  ]
+}
+

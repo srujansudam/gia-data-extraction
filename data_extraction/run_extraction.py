@@ -5,12 +5,15 @@ from __future__ import annotations
 import argparse
 from datetime import date
 import os
+import sys
 from typing import Sequence
 
 from data_extraction.config.logging_config import setup_logging
 from data_extraction.config.extraction_jobs import load_extraction_jobs_config
 from data_extraction.config.settings import load_config
 from data_extraction.constants import EXTRACTION_LOAD_ORDER
+from data_extraction.admin import export_logs
+from data_extraction.credentials.factory import build_credential_provider
 from data_extraction.extraction import RunContext, run_orchestrated_jobs
 from data_extraction.loaders import load_table
 from data_extraction.loaders.manual_file_ingestion import run_manual_file_ingestion
@@ -47,6 +50,19 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def build_admin_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="GIA extraction admin commands.")
+    parser.add_argument("--config", help="Optional JSON config path.")
+    subparsers = parser.add_subparsers(dest="admin_command", required=True)
+    export_parser = subparsers.add_parser("export-logs")
+    export_parser.add_argument("--config", help="Optional JSON config path.")
+    export_parser.add_argument("--from-date", required=True)
+    export_parser.add_argument("--to-date", required=True)
+    export_parser.add_argument("--output", required=True)
+    export_parser.add_argument("--format", choices=("csv", "jsonl"))
+    return parser
+
+
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -58,6 +74,11 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    if argv is None:
+        argv = sys.argv[1:]
+    if argv and len(argv) > 0 and argv[0] == "admin":
+        return _main_admin(argv[1:])
+
     args = parse_args(argv)
     config = load_config(None if args.mode == "manual-files" else args.config)
     logger = setup_logging(config.log_level, config.log_file)
@@ -205,8 +226,30 @@ def _build_run_context(args: argparse.Namespace, config) -> RunContext:
         rejected_records_dir=config.rejected_records_dir,
         run_summary_dir=config.run_summary_dir,
         target_db_path=config.db_path,
+        credential_provider_type=config.credential_provider_type,
+        db_encryption_configured=config.db_encryption_enabled,
+        log_file_path=config.log_file,
+        db_logging_enabled=config.db_logging_enabled,
         fail_fast=args.fail_fast,
     )
+
+
+def _main_admin(argv: Sequence[str] | None = None) -> int:
+    parser = build_admin_parser()
+    args = parser.parse_args(argv)
+    config = load_config(args.config)
+    credential_provider = build_credential_provider(config)
+    if args.admin_command == "export-logs":
+        export_logs(
+            config,
+            credential_provider,
+            from_date=args.from_date,
+            to_date=args.to_date,
+            output_path=args.output,
+            output_format=args.format,
+        )
+        return 0
+    parser.error(f"Unknown admin command: {args.admin_command}")
 
 
 def _sample_records_for_dry_run(table_name: str) -> list[dict[str, object]]:

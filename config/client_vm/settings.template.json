@@ -1,0 +1,18 @@
+{
+  "db_path": "<INSTALL_DIR>/data/gia-target.db",
+  "db_encryption_enabled": true,
+  "db_key_secret_ref": "GIA_SQLCIPHER_DB_KEY",
+  "db_logging_enabled": true,
+  "log_level": "INFO",
+  "log_file": "<INSTALL_DIR>/logs/gia-data-extraction.log",
+  "rejected_records_dir": "<INSTALL_DIR>/rejected_records",
+  "run_summary_dir": "<INSTALL_DIR>/logs/run_summaries",
+  "credential_provider_type": "passwordsafe_command",
+  "passwordsafe_command": "<PASSWORDSAFE_COMMAND_PATH>",
+  "passwordsafe_reference_argument_template": "{secret_ref}",
+  "passwordsafe_timeout_seconds": 30,
+  "hris": {
+    "api_token_ref": "GIA_HRIS_API_TOKEN"
+  }
+}
+
